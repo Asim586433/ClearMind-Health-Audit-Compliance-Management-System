@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClearMind Health | Compliance Audit System</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #64748b;
+            --bg-light: #f1f5f9;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+        body { display: flex; height: 100vh; background-color: var(--bg-light); color: var(--text-main); overflow: hidden; }
+
+        /* Sidebar */
+        aside { width: 260px; background-color: #0f172a; color: white; display: flex; flex-direction: column; padding: 1.5rem; flex-shrink: 0; }
+        aside h2 { font-size: 1.25rem; margin-bottom: 2rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        aside h2 span { color: var(--primary); }
+        
+        .nav-item { padding: 0.75rem 1rem; border-radius: 6px; cursor: pointer; color: #94a3b8; transition: all 0.2s; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 10px; }
+        .nav-item:hover, .nav-item.active { background-color: #1e293b; color: white; }
+        
+        /* Main Content */
+        main { flex: 1; padding: 2rem; overflow-y: auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        header h1 { font-size: 1.8rem; font-weight: 700; }
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background-color: var(--secondary); overflow: hidden; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Dashboard Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .card { background: var(--surface); padding: 1.5rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .card h3 { font-size: 0.875rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.5rem; }
+        .card .value { font-size: 2rem; font-weight: 700; }
+        .card.danger .value { color: var(--danger); }
+        .card.warning .value { color: var(--warning); }
+        .card.success .value { color: var(--success); }
+
+        /* Sections (Views) */
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Tables */
+        .table-container { background: var(--surface); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background-color: #f8fafc; font-weight: 600; color: var(--text-muted); font-size: 0.875rem; }
+        tr:hover { background-color: #f8fafc; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .badge.critical { background-color: #fef2f2; color: #991b1b; }
+        .badge.high { background-color: #fffbeb; color: #92400e; }
+        .badge.medium { background-color: #eff6ff; color: #1e40af; }
+        .badge.low { background-color: #f0fdf4; color: #166534; }
+
+        .btn { padding: 0.5rem 1rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 500; transition: background 0.2s; font-size: 0.875rem; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
+
+        /* Forms & Inputs */
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.875rem; }
+        input, select, textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+        .policy-list { list-style: none; }
+        .policy-item { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+        .policy-item:first-child { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        .policy-item:last-child { border-bottom: none; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+        .policy-status { font-size: 0.875rem; color: var(--text-muted); }
+        .policy-status.missing { color: var(--danger); }
+        .policy-status.ready { color: var(--success); }
+
+        /* SRA Map */
+        .sra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .risk-box { background: var(--surface); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border); }
+        .risk-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; }
+        .progress-bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.5s; }
+
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside>
+        <h2>🛡️ <span>ClearMind</span></h2>
+        <nav>
+            <div class="nav-item active" onclick="switchView('dashboard', this)">📊 Dashboard</div>
+            <div class="nav-item" onclick="switchView('findings', this)">⚠️ Findings & Remediation</div>
+            <div class="nav-item" onclick="switchView('sra', this)">🔍 Risk Assessment (SRA)</div>
+            <div class="nav-item" onclick="switchView('policies', this)">📄 Policies & BAAs</div>
+        </nav>
+        <div style="margin-top: auto; font-size: 0.75rem; color: #64748b;">
+            Audit Report ID: <br> [SAMPLE] 2023-AUDIT-001
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main>
+        <header>
+            <div>
+                <h1 id="page-title">Executive Dashboard</h1>
+                <p style="color: var(--text-muted);">HIPAA & SOC 2 Readiness Status</p>
+            </div>
+            <div class="user-profile">
+                <div style="text-align: right;">
+                    <div style="font-weight: 600;">[SAMPLE] CTO</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Security Officer</div>
+                </div>
+                <div class="avatar">
+                    <img src="https://picsum.photos/seed/ctoclearmind/100/100" alt="Avatar">
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW 1: DASHBOARD -->
+        <div id="dashboard" class="view-section active">
+            <div class="stats-grid">
+                <div class="card danger">
+                    <h3>Overall Risk Rating</h3>
+                    <div class="value">HIGH</div>
+                </div>
+                <div class="card warning">
+                    <h3>Pending Critical Findings</h3>
+                    <div class="value" id="dash-critical">3</div>
+                </div>
+                <div class="card success">
+                    <h3>Policy Compliance</h3>
+                    <div class="value" id="dash-policy-perc">40%</div>
+                </div>
+                <div class="card">
+                    <h3>BAA Status</h3>
+                    <div class="value" style="font-size: 1.5rem; color: var(--text-main);">Partial</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Launch Readiness Roadmap</h3>
+                <div class="progress-bar" style="margin: 1rem 0; height: 20px; background: #e2e8f0;">
+                    <div class="progress-fill" style="width: 35%; background: var(--warning);"></div>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">
+                    Estimated Readiness: <strong>35%</strong>. Launch blockers identified in BAA execution and Encryption.
+                </p>
+                <button class="btn btn-primary" onclick="switchView('findings')">View Blockers</button>
+            </div>
+        </div>
+
+        <!-- VIEW 2: FINDINGS MANAGER -->
+        <div id="findings" class="view-section">
+            <div style="margin-bottom: 1rem; display: flex; justify-content: space-between;">
+                <input type="text" id="search-finding" placeholder="Search findings..." style="max-width: 300px;" onkeyup="filterFindings()">
+                <button class="btn btn-primary btn-sm" onclick="alert('Feature: Open finding modal.')">+ Add Finding</button>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Finding</th>
+                            <th>Severity</th>
+                            <th>Owner</th>
+                            <th>Timeline</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="findings-table-body">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- VIEW 3: SRA (RISK ASSESSMENT) -->
+        <div id="sra" class="view-section">
+            <div class="sra-grid">
+                <div class="risk-box">
+                    <h3>Asset Inventory</h3>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">DigitalOcean Infrastructure</p>
+                    <ul style="padding-left: 1.2rem; line-height: 1.8;">
+                        <li><strong>Web Servers:</strong> DigitalOcean Droplets (Next.js/FastAPI)</li>
+                        <li><strong>Database:</strong> Managed PostgreSQL</li>
+                        <li><strong>Storage:</strong> DigitalOcean Spaces</li>
+                        <li><strong>Endpoints:</strong> Employee Laptops (Remote)</li>
+                    </ul>
+                </div>
+                <div class="risk-box">
+                    <h3>Top Identified Threats</h3>
+                    <div class="risk-row">
+                        <span>Unauthorized API Access</span>
+                        <span style="color: var(--danger); font-weight: bold;">High Impact</span>
+                    </div>
+                    <div class="risk-row">
+                        <span>Data Loss (Snapshot Failure)</span>
+                        <span style="color: var(--warning); font-weight: bold;">Med Impact</span>
+                    </div>
+                    <div class="risk-row">
+                        <span>Phishing / Credential Theft</span>
+                        <span style="color: var(--danger); font-weight: bold;">High Impact</span>
+                    </div>
+                    <button class="btn btn-primary btn-sm" style="margin-top: 1rem;" onclick="alert('Downloading SRA Spreadsheet...')">Export Full SRA Report</button>
+                </div>
+            </div>
+            
+            <div class="risk-box" style="margin-top: 2rem;">
+                <h3>Current Security Controls (Gap Analysis)</h3>
+                <div style="margin-top: 1rem;">
+                    <div class="risk-row">
+                        <span>Access Control (Unique IDs)</span>
+                        <span class="badge success">Implemented</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 100%;"></div></div>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <div class="risk-row">
+                        <span>Transmission Security (TLS)</span>
+                        <span class="badge critical">Gap (SSL Optional on DB)</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 40%; background: var(--danger);"></div></div>
+                </div>
+                <div style="margin-top: 1rem;">
+                    <div class="risk-row">
+                        <span>Audit Controls (Logging)</span>
+                        <span class="badge medium">Gap (No Centralization)</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: 50%; background: var(--warning);"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: POLICIES -->
+        <div id="policies" class="view-section">
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3>Policy Tracker</h3>
+                <p style="margin-bottom: 1rem; color: var(--text-muted);">Required HIPAA Policies vs. Current Status</p>
+                <ul class="policy-list" id="policy-list">
+                    <!-- Populated by JS -->
+                </ul>
+            </div>
+            
+            <div class="card">
+                <h3>Business Associate Agreements (BAA)</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--border);">
+                    <span>DigitalOcean</span>
+                    <span class="badge success">Signed</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--border);">
+                    <span>Email Provider (SendGrid/SES) [SAMPLE]</span>
+                    <span class="badge critical">Missing</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--border);">
+                    <span>Analytics (Mixpanel) [SAMPLE]</span>
+                    <span class="badge critical">Missing</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- DATA STORE (MOCKED) ---
+        const state = {
+            findings: [
+                { id: 1, text: "Missing Sub-Processor BAAs", severity: "Critical", owner: "CTO", timeline: "Immediate", status: "Open" },
+                { id: 2, text: "SSL/TLS Optional for Database", severity: "Critical", owner: "Backend Lead", timeline: "Immediate", status: "Open" },
+                { id: 3, text: "Public Access to Spaces Objects", severity: "High", owner: "DevOps", timeline: "2 Weeks", status: "Open" },
+                { id: 4, text: "Incomplete SRA (No Remediation)", severity: "High", owner: "CTO", timeline: "2 Weeks", status: "In Progress" },
+                { id: 5, text: "No Workforce Training Records", severity: "High", owner: "HR/CTO", timeline: "3 Weeks", status: "Open" },
+                { id: 6, text: "Root Login Enabled on Droplets", severity: "High", owner: "DevOps", timeline: "2 Weeks", status: "Open" },
+                { id: 7, text: "Session Timeout Too Long (24hr)", severity: "Medium", owner: "Frontend Lead", timeline: "1 Month", status: "Open" },
+                { id: 8, text: "No Breach Notification Policy", severity: "Medium", owner: "Compliance", timeline: "3 Weeks", status: "Draft" },
+                { id: 9, text: "Logs Not Centralized/Reviewed", severity: "Medium", owner: "Backend Lead", timeline: "1 Month", status: "Open" },
+                { id: 10, text: "Missing Sanction Policy", severity: "Low", owner: "HR", timeline: "6 Weeks", status: "Open" }
+            ],
+            policies: [
+                { name: "Security Management Policy", status: "ready" },
+                { name: "Incident Response Plan", status: "ready" },
+                { name: "Workforce Security Policy", status: "ready" },
+                { name: "Sanction Policy", status: "missing" },
+                { name: "Device & Media Control", status: "missing" },
+                { name: "Breach Notification Policy", status: "missing" },
+                { name: "Privacy Policy (NPP)", status: "missing" }
+            ]
+        };
+
+        // --- NAVIGATION LOGIC ---
+        function switchView(viewId, navElement) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            // Show selected view
+            document.getElementById(viewId).classList.add('active');
+            
+            // Update Nav Styling
+            if(navElement) {
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                navElement.classList.add('active');
+                
+                // Update Header Title
+                const titles = {
+                    'dashboard': 'Executive Dashboard',
+                    'findings': 'Findings & Remediation',
+                    'sra': 'Security Risk Assessment',
+                    'policies': 'Policies & Documentation'
+                };
+                document.getElementById('page-title').innerText = titles[viewId];
+            }
+        }
+
+        // --- RENDER FUNCTIONS ---
+        
+        function renderFindings() {
+            const tbody = document.getElementById('findings-table-body');
+            tbody.innerHTML = '';
+            
+            state.findings.forEach(finding => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${finding.id}</td>
+                    <td>${finding.text}</td>
+                    <td><span class="badge ${finding.severity.toLowerCase()}">${finding.severity}</span></td>
+                    <td>${finding.owner}</td>
+                    <td>${finding.timeline}</td>
+                    <td>${finding.status}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="updateStatus(${finding.id})">Resolve</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            updateDashboardStats();
+        }
+
+        function renderPolicies() {
+            const list = document.getElementById('policy-list');
+            list.innerHTML = '';
+
+            state.policies.forEach((policy, index) => {
+                const li = document.createElement('li');
+                li.className = 'policy-item';
+                const statusClass = policy.status === 'ready' ? 'ready' : 'missing';
+                const statusText = policy.status === 'ready' ? 'Complete' : 'Draft/Missing';
+                
+                li.innerHTML = `
+                    <span>${policy.name}</span>
+                    <span class="policy-status ${statusClass}">
+                        ${statusText}
+                        <input type="checkbox" style="margin-left:10px" 
+                        ${policy.status === 'ready' ? 'checked' : ''} 
+                        onchange="togglePolicy(${index})">
+                    </span>
+                `;
+                list.appendChild(li);
+            });
+            updateDashboardStats();
+        }
+
+        function updateDashboardStats() {
+            // Update Critical Count
+            const criticalCount = state.findings.filter(f => f.severity === 'Critical' && f.status === 'Open').length;
+            document.getElementById('dash-critical').innerText = criticalCount;
+
+            // Update Policy Percentage
+            const totalPolicies = state.policies.length;
+            const readyPolicies = state.policies.filter(p => p.status === 'ready').length;
+            const percent = Math.round((readyPolicies / totalPolicies) * 100);
+            
+            document.getElementById('dash-policy-perc').innerText = percent + "%";
+        }
+
+        // --- INTERACTION LOGIC ---
+
+        function updateStatus(id) {
+            const finding = state.findings.find(f => f.id === id);
+            if(finding) {
+                finding.status = "Resolved";
+                renderFindings();
+            }
+        }
+
+        function togglePolicy(index) {
+            state.policies[index].status = state.policies[index].status === 'ready' ? 'missing' : 'ready';
+            renderPolicies();
+        }
+
+        function filterFindings() {
+            const input = document.getElementById('search-finding');
+            const filter = input.value.toLowerCase();
+            const tr = document.getElementById('findings-table-body').getElementsByTagName('tr');
+
+            for (let i = 0; i < tr.length; i++) {
+                const td = tr[i].getElementsByTagName('td')[1]; // Column 1 is Finding text
+                if (td) {
+                    const txtValue = td.textContent || td.innerText;
+                    if (txtValue.toLowerCase().indexOf(filter) > -1) {
+                        tr[i].style.display = "";
+                    } else {
+                        tr[i].style.display = "none";
+                    }
+                }
+            }
+        }
+
+        // --- INITIALIZATION ---
+        window.onload = function() {
+            renderFindings();
+            renderPolicies();
+        };
+
+    </script>
+</body>
+</html>
